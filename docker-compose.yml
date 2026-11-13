@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: ./server
+    container_name: karcagimez-backend
+    restart: unless-stopped
+    env_file:
+      - ./server/.env
+    volumes:
+      - ./data/prisma:/app/prisma
+      - ./data/images:/app/assets/images
+    deploy:
+      resources:
+        limits:
+          memory: 350M
+
+  frontend:
+    build: ./client
+    container_name: karcagimez-frontend
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    depends_on:
+      - backend
+    deploy:
+      resources:
+        limits:
+          memory: 100M

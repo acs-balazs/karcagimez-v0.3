@@ -115,7 +115,7 @@
 
 @theme {
 	--font-sans: "Barlow", sans-serif;
-	--font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+	--font-serif: "Playball", cursive;
 }
 
 @theme inline {
@@ -247,14 +247,18 @@ a {
 	-webkit-tap-highlight-color: transparent;
 }
 
-::selection {
-	color: var(--system---grey--900);
-	background: var(--primary--200);
-}
-
-:focus-visible {
+:focus-visible:not(input):not(textarea):not(select) {
 	outline: 3px solid var(--primary--600);
 	outline-offset: 3px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+.no-primary-outline:focus,
+.no-primary-outline:focus-visible {
+	outline: none !important;
+	outline-offset: 0 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
