@@ -1,17 +1,29 @@
-import { useState } from 'react'
-import SiteLayout from '../components/layout/SiteLayout.jsx'
-import Button from '../components/ui/Button/Button.jsx'
-import Eyebrow from '../components/ui/Eyebrow/Eyebrow.jsx'
-import Input from '../components/ui/Input/Input.jsx'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { SESSION_EXPIRED_FLAG_KEY } from '../context/AuthContext.jsx'
 import { useAuth } from '../context/useAuth.js'
-import ProductManagePage from '../features/admin/ProductManagePage.jsx'
 
 function AdminLogin() {
   const { login } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => {
+    const expired = window.sessionStorage.getItem(SESSION_EXPIRED_FLAG_KEY) === '1'
+    if (expired) {
+      window.sessionStorage.removeItem(SESSION_EXPIRED_FLAG_KEY)
+      return 'A munkamenet lejárt. Jelentkezz be újra a folytatáshoz.'
+    }
+    return ''
+  })
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    const meta = document.createElement('meta')
+    meta.name = 'robots'
+    meta.content = 'noindex, nofollow'
+    document.head.appendChild(meta)
+    return () => meta.remove()
+  }, [])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -28,32 +40,56 @@ function AdminLogin() {
   }
 
   return (
-    <div className="mx-auto w-[min(440px,calc(100%_-_36px))]">
-      <section className="overflow-hidden rounded-[17px] border border-system-grey-200 bg-system-grey-100 p-8 shadow-sm">
-        <Eyebrow>Adminisztráció</Eyebrow>
-        <h1 className="mb-[7px] mt-[11px] font-serif text-[34px] font-semibold tracking-[-0.035em]">Bejelentkezés</h1>
-        <p className="m-0 text-body-b3-body leading-[1.6] text-system-grey-600">Lépj be a termékek kezeléséhez.</p>
-        <form className="mt-[25px] grid gap-[15px]" onSubmit={handleSubmit}>
-          <Input autoComplete="username" label="Felhasználónév" name="username" onChange={(event) => setUsername(event.target.value)} required value={username} />
-          <Input autoComplete="current-password" label="Jelszó" name="password" onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
-          {error && <p className="m-0 rounded-lg border border-system-red-200 bg-system-red-50 px-3 py-[10px] text-button-font-small text-system-red-900" role="alert">{error}</p>}
-          <Button disabled={submitting} type="submit">{submitting ? 'Belépés…' : 'Belépés'}</Button>
+    <main className="admin-theme grid min-h-screen place-items-center px-5 py-10">
+      <section className="admin-login-card w-full max-w-[420px] rounded-xl p-8 max-[480px]:p-6">
+        <LinkBrand />
+        <h1 className="admin-heading mb-2 mt-8 font-serif text-[32px] font-semibold">Belépés az adminba</h1>
+        <p className="admin-muted m-0 text-sm leading-6">Jelentkezz be a webáruház tartalmának kezeléséhez.</p>
+        <form className="mt-7 grid gap-4" onSubmit={handleSubmit}>
+          <label className="admin-muted grid gap-1.5 text-sm font-medium" htmlFor="username">Felhasználónév
+            <input autoComplete="username" className="admin-field min-h-11 rounded-md px-3 text-sm outline-none" id="username" name="username" onChange={(event) => setUsername(event.target.value)} required value={username} />
+          </label>
+          <label className="admin-muted grid gap-1.5 text-sm font-medium" htmlFor="password">Jelszó
+            <input autoComplete="current-password" className="admin-field min-h-11 rounded-md px-3 text-sm outline-none" id="password" name="password" onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
+          </label>
+          {error && <p className="admin-error m-0 rounded-md px-3 py-2.5 text-sm" role="alert">{error}</p>}
+          <button className="admin-button-primary min-h-11 rounded-md px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-55" disabled={submitting} type="submit">{submitting ? 'Belépés…' : 'Belépés'}</button>
         </form>
       </section>
-    </div>
+    </main>
+  )
+}
+
+function LinkBrand() {
+  return (
+    <Link className="inline-flex items-center gap-3 text-inherit no-underline" to="/">
+      <span className="admin-brand-mark grid size-10 place-items-center rounded-lg font-serif text-lg font-bold">K</span>
+      <span><strong className="block text-sm">Karcagi Méz</strong><small className="admin-muted text-xs">Adminisztráció</small></span>
+    </Link>
   )
 }
 
 function AdminPage() {
-  const { token } = useAuth()
+  const { isAuthenticated, verifying } = useAuth()
+  const location = useLocation()
 
-  return (
-    <SiteLayout>
-      <div className="pt-16 max-[680px]:pt-[37px]">
-        {token ? <ProductManagePage /> : <AdminLogin />}
+  if (verifying) {
+    return (
+      <div className="admin-theme grid min-h-screen place-items-center text-sm">
+        <span className="admin-muted">Jogosultság ellenőrzése…</span>
       </div>
-    </SiteLayout>
-  )
+    )
+  }
+
+  if (isAuthenticated) {
+    const target =
+      typeof location.state?.from === 'string' && location.state.from.startsWith('/admin')
+        ? location.state.from
+        : '/admin/products'
+    return <Navigate replace to={target} />
+  }
+
+  return <AdminLogin />
 }
 
 export default AdminPage

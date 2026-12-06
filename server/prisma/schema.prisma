@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -13,16 +8,33 @@ datasource db {
 }
 
 model Products {
-  id String @id @default(cuid())
-  name String
-  slug String @unique
-  desc String?
-  image String?
-  price1kg Int
-  price500g Int
-  stock Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String         @id @default(cuid())
+  name       String
+  slug       String         @unique
+  desc       String?
+  price1kg   Int
+  price500g  Int
+  orderIndex Int            @default(0)
+  themeColor String?
+  images     ProductImage[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+}
+
+model ProductImage {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Products @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url        String
+  alt        String
+  orderIndex Int      @default(0)
+  isHero     Boolean  @default(false)
+  isShowcase Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([productId, orderIndex])
+  @@index([url])
 }
 
 model Admins {
@@ -30,4 +42,56 @@ model Admins {
   username     String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
+}
+
+model StoryYear {
+  id          String            @id @default(cuid())
+  year        Int               @unique
+  blocks      StoryBlock[]
+  albumImages StoryAlbumImage[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model StoryAlbumImage {
+  id         String    @id @default(cuid())
+  yearId     String
+  year       StoryYear @relation(fields: [yearId], references: [id], onDelete: Cascade)
+  url        String
+  alt        String
+  caption    String?
+  orderIndex Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([yearId, orderIndex])
+  @@index([url])
+}
+
+model StoryBlock {
+  id         String       @id @default(cuid())
+  yearId     String
+  year       StoryYear    @relation(fields: [yearId], references: [id], onDelete: Cascade)
+  title      String?
+  content    String
+  orderIndex Int          @default(0)
+  images     StoryImage[]
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([yearId, orderIndex])
+}
+
+model StoryImage {
+  id        String     @id @default(cuid())
+  blockId   String
+  block     StoryBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  caption   String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([blockId])
+  @@index([url])
 }

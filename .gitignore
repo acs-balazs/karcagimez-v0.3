@@ -7,3 +7,8 @@ dist/
 *.db-*
 *.sqlite
 *.sqlite-*
+
+# Futásidejű SQLite adatbázis és feltöltött képek
+data/
+server/assets/images/*
+!server/assets/images/.gitkeep

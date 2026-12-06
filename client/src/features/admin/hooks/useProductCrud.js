@@ -6,27 +6,30 @@ export function useProductCrud(token) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  const fetchAll = useCallback(async () => {
+    const result = await api.getProducts({ includeImages: true })
+    return Array.isArray(result) ? result : []
+  }, [])
+
   const reload = useCallback(async () => {
     setLoading(true)
     setError('')
 
     try {
-      const result = await api.getProducts()
-      setProducts(Array.isArray(result) ? result : [])
+      setProducts(await fetchAll())
     } catch (requestError) {
       setError(requestError.message || 'A termékek betöltése nem sikerült.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [fetchAll])
 
   useEffect(() => {
     let isCurrent = true
-
-    api.getProducts()
-      .then((result) => {
+    fetchAll()
+      .then((items) => {
         if (isCurrent) {
-          setProducts(Array.isArray(result) ? result : [])
+          setProducts(items)
           setError('')
         }
       })
@@ -44,7 +47,7 @@ export function useProductCrud(token) {
     return () => {
       isCurrent = false
     }
-  }, [])
+  }, [fetchAll])
 
   const saveProduct = useCallback(async (product, id) => {
     const savedProduct = id
@@ -58,7 +61,7 @@ export function useProductCrud(token) {
         )
       }
 
-      return [savedProduct, ...currentProducts]
+      return [...currentProducts, savedProduct]
     })
   }, [token])
 
@@ -67,5 +70,24 @@ export function useProductCrud(token) {
     setProducts((currentProducts) => currentProducts.filter((product) => product.id !== id))
   }, [token])
 
-  return { products, loading, error, reload, saveProduct, deleteProduct }
+  const reorderProducts = useCallback(async (nextProducts) => {
+    let previousProducts = []
+    setProducts((current) => {
+      previousProducts = current
+      return nextProducts
+    })
+
+    try {
+      const orderedIds = nextProducts.map((item) => item.id)
+      const updated = await api.reorderProducts(orderedIds, token)
+      if (Array.isArray(updated)) {
+        setProducts(updated)
+      }
+    } catch (reorderError) {
+      setProducts(previousProducts)
+      throw reorderError
+    }
+  }, [token])
+
+  return { products, loading, error, reload, saveProduct, deleteProduct, reorderProducts }
 }

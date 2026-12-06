@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { gsap } from "gsap";
+import { useEffect, useRef } from "react";
 import FloatingTooltip from "../Tooltip.jsx";
 
 import {
@@ -64,6 +63,7 @@ const makeCards = (works) =>
 		cur: zeroPose(),
 		from: zeroPose(),
 		hov: 0,
+		tipScale: 1,
 		index,
 		inner: null,
 		outer: null,
@@ -80,8 +80,9 @@ const isUI = (target) =>
 	target instanceof Element && target.closest("[data-fm-ui]") !== null;
 
 export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
-	const [activeIndex, setActiveIndex] = useState(0);
 	const rootRef = useRef(null);
+        const dotRefs = useRef([]);
+        const activeIndexRef = useRef(0);
 	const parallaxRef = useRef(null);
 	const counterRef = useRef(null);
 
@@ -381,9 +382,7 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 			const mode2 = modeRef.current;
 			const dragging = isDragging(st);
 
-			const rr = root.getBoundingClientRect();
-			box.left = rr.left;
-			box.top = rr.top;
+
 
 			if (dragging || st.morphing) {
 				st.hoverCard = null;
@@ -401,7 +400,10 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 				st.browse += st.vel;
 				st.vel *= 0.92;
 				if (Math.abs(st.vel) < 0.02) st.vel = 0;
-				if (st.hoverCard) {
+				const openTooltipEl = cards.some(
+					(card) => card.outer?.dataset.tooltipOpen === "true",
+				);
+				if (st.hoverCard || openTooltipEl) {
 					st.autoResumeAt = now + AUTOPLAY_RESUME_DELAY_MS;
 				} else if (now >= st.autoResumeAt) {
 					st.browse += dt * AUTOPLAY_SPEED;
@@ -426,9 +428,28 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 					focusedIndex = card.index;
 				}
 			}
-			setActiveIndex((current) =>
-				current === focusedIndex ? current : focusedIndex,
-			);
+			if (activeIndexRef.current !== focusedIndex) {
+                                activeIndexRef.current = focusedIndex;
+                                dotRefs.current.forEach((btn, idx) => {
+                                        if (!btn) return;
+                                        const isAct = idx === focusedIndex;
+                                        const rawColor = btn.dataset.themeColor || "";
+                                        btn.style.width = isAct ? "24px" : "6px";
+                                        btn.style.backgroundColor = isAct && rawColor
+                                                ? `color-mix(in srgb, ${rawColor} 84%, white)`
+                                                : "";
+                                        btn.style.filter = isAct ? "brightness(1.15) saturate(1.2)" : "";
+                                        if (isAct) {
+                                                btn.setAttribute("aria-current", "true");
+                                                btn.classList.remove("bg-system-grey-400");
+                                                if (!btn.dataset.themeColor) btn.classList.add("bg-primary-400");
+                                        } else {
+                                                btn.removeAttribute("aria-current");
+                                                btn.classList.remove("bg-primary-400");
+                                                btn.classList.add("bg-system-grey-400");
+                                        }
+                                });
+                        }
 
 			for (const card of cards) {
 				card.hov += ((card === st.hoverCard ? 1 : 0) - card.hov) * HOVER_EASE;
@@ -440,13 +461,17 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 
 			for (const card of cards) {
 				const { cur } = card;
+				const isTooltipOpen = card.outer?.dataset.tooltipOpen === "true";
+				card.tipScale += ((isTooltipOpen ? 1.5 : 1) - card.tipScale) * 0.14;
 				if (card.outer) {
-					card.outer.style.transform = poseTransform(cur);
+					const scaledPose = card.tipScale !== 1 ? { ...cur, s: cur.s * card.tipScale } : cur;
+					card.outer.style.transform = poseTransform(scaledPose, st.curTX, st.curTY);
 					card.outer.style.opacity = String(
 						cur.o * (1 - card.swap * (1 - SWAP_FLOOR)),
 					);
 				}
 				card.inner?.style.setProperty("--hv", String(card.hov));
+                                card.inner?.style.setProperty("--act", card.index === focusedIndex ? "1" : "0");
 				card.prevZ = cur.z;
 			}
 
@@ -487,9 +512,16 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 		};
 		document.addEventListener("visibilitychange", onVis);
 
+		const syncBoxOffset = () => {
+			const r = root.getBoundingClientRect();
+			box.left = r.left;
+			box.top = r.top;
+		};
+
 		const ro = new ResizeObserver(() => relayout());
 		ro.observe(root);
 		window.addEventListener("resize", relayout);
+		window.addEventListener("scroll", syncBoxOffset, { passive: true });
 
 		const onWheel = (e) => {
 			if (isUI(e.target)) return;
@@ -517,6 +549,7 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 			ro.disconnect();
 			document.removeEventListener("visibilitychange", onVis);
 			window.removeEventListener("resize", relayout);
+			window.removeEventListener("scroll", syncBoxOffset);
 			root.removeEventListener("wheel", onWheel);
 			st.seeded = false;
 			firstMode.current = true;
@@ -531,28 +564,51 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 			.filter((el) => el !== null);
 		if (!inners.length) return;
 		if (sRef.current.reduced) {
-			gsap.set(inners, { filter: "none", opacity: 1, scale: 1, yPercent: 0 });
+			for (const el of inners) {
+				el.style.filter = "none";
+				el.style.opacity = "1";
+				el.style.transform = "translate3d(0, 0%, 0) scale(1)";
+			}
 			return;
 		}
-		gsap.set(inners, {
-			filter: "blur(10px)",
-			opacity: 0,
-			scale: 0.7,
-			yPercent: 8,
-		});
+		for (const el of inners) {
+			el.style.filter = "blur(10px)";
+			el.style.opacity = "0";
+			el.style.transform = "translate3d(0, 8%, 0) scale(0.7)";
+		}
 		let cancelled = false;
-		let tween = null;
+		const animations = [];
+		const total = inners.length;
 		const play = () => {
 			if (cancelled) return;
-			tween = gsap.to(inners, {
-				delay: 0.1,
-				duration: 1,
-				ease: "power4.out",
-				filter: "blur(0px)",
-				opacity: 1,
-				scale: 1,
-				stagger: { each: 0.035, from: "edges" },
-				yPercent: 0,
+			inners.forEach((el, index) => {
+				const edgeDist = Math.min(index, total - 1 - index);
+				const anim = el.animate(
+					[
+						{
+							filter: "blur(10px)",
+							opacity: 0,
+							transform: "translate3d(0, 8%, 0) scale(0.7)",
+						},
+						{
+							filter: "blur(0px)",
+							opacity: 1,
+							transform: "translate3d(0, 0%, 0) scale(1)",
+						},
+					],
+					{
+						delay: 100 + edgeDist * 35,
+						duration: 1000,
+						easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+						fill: "forwards",
+					},
+				);
+				anim.onfinish = () => {
+					el.style.filter = "none";
+					el.style.opacity = "1";
+					el.style.transform = "translate3d(0, 0%, 0) scale(1)";
+				};
+				animations.push(anim);
 			});
 		};
 		const playWhenReady = async () => {
@@ -562,7 +618,7 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 		void playWhenReady();
 		return () => {
 			cancelled = true;
-			tween?.kill();
+			for (const anim of animations) anim.cancel();
 		};
 	}, [works]);
 
@@ -623,7 +679,7 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 										}
 									}}
 									className="absolute left-1/2 top-1/2 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-white"
-									style={{ opacity: 0, transformStyle: "preserve-3d" }}
+									style={{ opacity: 0, transformStyle: "preserve-3d", willChange: "transform, opacity" }}
 								>
 									<div
 										ref={(el) => {
@@ -637,20 +693,18 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 											opacity: 0,
 										}}
 									>
-										{work.image && (
-											<img
-												alt=""
-												aria-hidden="true"
-												draggable="false"
-												src={work.image}
-												className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-												style={{
-													filter: "blur(12px) brightness(1.2)",
-													opacity: "calc(var(--hv, 0) * 0.85)",
-													transform: "scale(1.08)",
-												}}
-											/>
-										)}
+										{work.themeColor && (
+                                                                                        <div
+                                                                                                aria-hidden="true"
+                                                                                                className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                                                                                                style={{
+                                                                                                        background: `radial-gradient(circle closest-side, ${work.themeColor}b8 0%, ${work.themeColor}66 24%, ${work.themeColor}24 46%, ${work.themeColor}08 64%, transparent 82%)`,
+                                                                                                        opacity: "clamp(0.35, calc(0.30 + var(--hv, 0) * 0.55 + var(--act, 0) * 0.25), 0.95)",
+                                                                                                        transform: "scale(calc(0.95 + var(--hv, 0) * 0.16 + var(--act, 0) * 0.08))",
+                                                                                                        willChange: "opacity, transform",
+                                                                                                }}
+                                                                                        />
+                                                                                )}
 										<div
 											className="absolute inset-0"
 											style={{
@@ -659,7 +713,7 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 										>
 											{work.image && (
 												<img
-													alt=""
+													alt={work.title ? `${work.title} — termelői méz` : ""}
 													draggable="false"
 													src={work.image}
 													className="absolute left-1/2 top-1/2 h-full w-auto max-w-full -translate-x-1/2 -translate-y-1/2 object-contain"
@@ -682,27 +736,43 @@ export const Formation = ({ works = EMPTY_WORKS, onCardClick }) => {
 					data-fm-ui
 					aria-label="Carousel navigáció"
 				>
-					{works.map((work, index) => (
-						<button
-							key={work.slug || index}
-							type="button"
-							data-fm-ui
-							aria-label={`${work.name} megjelenítése`}
-							aria-current={index === activeIndex ? "true" : undefined}
-							className={`h-1.5 rounded-full transition-all ${
-								index === activeIndex
-									? "w-6 bg-primary-400"
-									: "w-1.5 bg-system-grey-400"
-							}`}
-							onClick={() => {
-								sRef.current.browse =
-									(-index * Math.PI * 2) / (n * 0.0042);
-								sRef.current.vel = 0;
-								sRef.current.autoResumeAt =
-									performance.now() + AUTOPLAY_RESUME_DELAY_MS;
-							}}
-						/>
-					))}
+					{works.map((work, index) => {
+                                                const isInitialActive = index === 0;
+                                                return (
+                                                        <button
+                                                                key={work.slug || index}
+                                                                ref={(el) => {
+                                                                        dotRefs.current[index] = el;
+                                                                }}
+                                                                type="button"
+                                                                data-fm-ui
+                                                                data-theme-color={work.themeColor || ""}
+                                                                aria-label={`${work.name} megjelenítése`}
+                                                                aria-current={isInitialActive ? "true" : undefined}
+                                                                className={`h-1.5 rounded-full transition-all duration-200 ${
+                                                                        isInitialActive
+                                                                                ? "w-6 bg-primary-400"
+                                                                                : "w-1.5 bg-system-grey-400"
+                                                                }`}
+                                                                style={
+                                                                        isInitialActive && work.themeColor
+                                                                                ? {
+                                                                                          backgroundColor: `color-mix(in srgb, ${work.themeColor} 84%, white)`,
+                                                                                          filter: "brightness(1.15) saturate(1.2)",
+                                                                                          width: "24px",
+                                                                                  }
+                                                                                : undefined
+                                                                }
+                                                                onClick={() => {
+                                                                        sRef.current.browse =
+                                                                                (-index * Math.PI * 2) / (n * 0.0042);
+                                                                        sRef.current.vel = 0;
+                                                                        sRef.current.autoResumeAt =
+                                                                                performance.now() + AUTOPLAY_RESUME_DELAY_MS;
+                                                                }}
+                                                        />
+                                                );
+                                        })}
 				</div>
 			)}
 			</div>

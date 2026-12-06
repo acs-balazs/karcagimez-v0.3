@@ -5,15 +5,39 @@ export default function BgSvg({ children, className = "" }) {
 
 	return (
 		<div className={`relative w-full overflow-x-clip ${className}`}>
-			<div className="relative w-full h-[calc(100dvh-5.25rem)] min-h-[600px] bg-[#222222] max-[680px]:h-[calc(100dvh-4.625rem)] max-[680px]:min-h-[560px]">
+			<div className="relative w-full h-[calc(100svh-5.25rem)] min-h-[600px] bg-[#222222] max-[680px]:h-[calc(100svh-4.625rem)] max-[680px]:min-h-[560px]">
 				<div
 					aria-hidden="true"
-					className="absolute inset-0 pointer-events-none z-10"
+					className="pointer-events-none absolute -top-24 inset-x-0 -bottom-24 z-10"
 				>
-					<div className="absolute rounded-full bg-[#F2C855] top-[2%] -left-[12%] w-[32vw] h-[32vw] max-w-[130px] max-h-[130px] opacity-50 blur-[100px] md:top-[1.5%] md:-left-[6%] md:w-[160px] md:h-[160px] md:max-w-none md:max-h-none md:opacity-75 md:blur-[180px] lg:top-[1.1%] lg:-left-[3.8%] lg:w-[13.75vw] lg:h-[21.8dvh] lg:max-w-[198px] lg:max-h-[194px] lg:opacity-100 lg:blur-[250px] xl:blur-[300px]" />
-					<div className="absolute rounded-full left-1/2 -translate-x-1/2 top-[26%] w-[85vw] h-[32dvh] bg-[#CFAA45]/10 blur-[110px] md:top-[24%] md:w-[75vw] md:h-[45dvh] md:bg-[#CFAA45]/15 md:blur-[200px] lg:top-[22.7%] lg:w-[67.3vw] lg:h-[54.3dvh] lg:max-w-[969px] lg:max-h-[483px] lg:bg-[#CFAA45]/20 lg:blur-[250px] xl:blur-[300px]" />
-					<div className="absolute rounded-full rotate-[50.29deg] bottom-[4%] -left-[10%] w-[30vw] h-[45vw] max-w-[130px] max-h-[190px] bg-[#CFAA45]/12 blur-[90px] md:bottom-[0%] md:left-[2%] md:w-[165px] md:h-[250px] md:max-w-none md:max-h-none md:bg-[#CFAA45]/20 md:blur-[140px] lg:bottom-[-3%] lg:left-[3.8%] lg:w-[15.8vw] lg:h-[38.8dvh] lg:max-w-[227.39px] lg:max-h-[345px] lg:bg-[#CFAA45]/30 lg:blur-[200px]" />
-					<div className="absolute rounded-full bg-[#F2C855] bottom-[5%] -right-[12%] w-[32vw] h-[32vw] max-w-[130px] max-h-[130px] opacity-45 blur-[100px] md:bottom-[4.5%] md:-right-[6%] md:w-[160px] md:h-[160px] md:max-w-none md:max-h-none md:opacity-70 md:blur-[180px] lg:bottom-[4.2%] lg:-right-[3.8%] lg:w-[13.8vw] lg:h-[22.5dvh] lg:max-w-[199px] lg:max-h-[200px] lg:opacity-100 lg:blur-[250px] xl:blur-[300px]" />
+					<div
+						className="absolute -top-[6%] -left-[26%] h-[88vw] w-[88vw] max-h-[420px] max-w-[420px] opacity-65 md:-top-[10%] md:-left-[16%] md:h-[620px] md:w-[620px] md:max-h-none md:max-w-none md:opacity-85 lg:-top-[14%] lg:-left-[14%] lg:h-[78dvh] lg:w-[52vw] lg:max-h-[820px] lg:max-w-[820px] lg:opacity-100"
+						style={{
+							background:
+								"radial-gradient(circle closest-side, rgba(242, 200, 85, 0.24) 0%, rgba(242, 200, 85, 0.13) 32%, rgba(242, 200, 85, 0.04) 64%, rgba(242, 200, 85, 0) 100%)",
+						}}
+					/>
+					<div
+						className="absolute left-1/2 top-[12%] h-[64dvh] w-[140vw] -translate-x-1/2 opacity-70 md:top-[10%] md:h-[78dvh] md:w-[125vw] md:opacity-85 lg:top-[8%] lg:h-[88dvh] lg:w-[105vw] lg:max-h-[880px] lg:max-w-[1600px] lg:opacity-100"
+						style={{
+							background:
+								"radial-gradient(ellipse closest-side, rgba(207, 170, 69, 0.14) 0%, rgba(207, 170, 69, 0.075) 36%, rgba(207, 170, 69, 0.02) 68%, rgba(207, 170, 69, 0) 100%)",
+						}}
+					/>
+					<div
+						className="absolute -bottom-[6%] -left-[22%] h-[105vw] w-[85vw] max-h-[520px] max-w-[400px] rotate-[50.29deg] opacity-60 md:-bottom-[10%] md:-left-[10%] md:h-[700px] md:w-[540px] md:max-h-none md:max-w-none md:opacity-80 lg:-bottom-[14%] lg:-left-[8%] lg:h-[80dvh] lg:w-[46vw] lg:max-h-[920px] lg:max-w-[700px] lg:opacity-100"
+						style={{
+							background:
+								"radial-gradient(ellipse closest-side, rgba(207, 170, 69, 0.17) 0%, rgba(207, 170, 69, 0.09) 35%, rgba(207, 170, 69, 0.025) 66%, rgba(207, 170, 69, 0) 100%)",
+						}}
+					/>
+					<div
+						className="absolute -bottom-[8%] -right-[26%] h-[88vw] w-[88vw] max-h-[420px] max-w-[420px] opacity-60 md:-bottom-[12%] md:-right-[16%] md:h-[620px] md:w-[620px] md:max-h-none md:max-w-none md:opacity-80 lg:-bottom-[16%] lg:-right-[14%] lg:h-[78dvh] lg:w-[52vw] lg:max-h-[820px] lg:max-w-[820px] lg:opacity-100"
+						style={{
+							background:
+								"radial-gradient(circle closest-side, rgba(242, 200, 85, 0.22) 0%, rgba(242, 200, 85, 0.11) 32%, rgba(242, 200, 85, 0.035) 64%, rgba(242, 200, 85, 0) 100%)",
+						}}
+					/>
 				</div>
 				<div className="relative z-20 w-full h-full">{children}</div>
 			</div>

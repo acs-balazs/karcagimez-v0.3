@@ -3,11 +3,14 @@ services:
     build: ./server
     container_name: karcagimez-backend
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
     env_file:
       - ./server/.env
     volumes:
-      - ./data/prisma:/app/prisma
+      - ./data/prisma/database.db:/app/prisma/database.db
       - ./data/images:/app/assets/images
+      - frontend_html:/app/public-dist:ro
     deploy:
       resources:
         limits:
@@ -18,10 +21,17 @@ services:
     container_name: karcagimez-frontend
     restart: unless-stopped
     ports:
-      - "8088:80"
+      - "127.0.0.1:8088:80"
+    volumes:
+      - ./data/images:/usr/share/nginx/images:ro
+      - frontend_html:/shared-html
+    command: ["/bin/sh", "-c", "cp /usr/share/nginx/html/index.html /shared-html/index.html && exec nginx -g 'daemon off;'"]
     depends_on:
       - backend
     deploy:
       resources:
         limits:
           memory: 100M
+
+volumes:
+  frontend_html:

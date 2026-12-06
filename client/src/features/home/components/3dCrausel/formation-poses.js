@@ -1,5 +1,3 @@
-// Formation — adatkalkulációk, elrendezések és pózok (3D koordináták)
-// Tiszta JavaScript (nem React), a 60 FPS rAF ciklus maximális teljesítményéért
 
 export const MODES = [
 	//{ id: "flat", label: "Flat" },
@@ -8,7 +6,6 @@ export const MODES = [
 	{ id: "gallery", label: "Gallery" },
 ];
 
-// ── Globális beállítások ────────────────────────────────────────────────────
 export const SPRING = 0.12;
 export const HOVER_EASE = 0.055;
 export const HOVER_ZOOM = 0.26;
@@ -21,13 +18,13 @@ export const SWAP_SPEED_REF = 1.1;
 export const SWAP_FLOOR = 0.6;
 export const CARD_WIDTH_DESKTOP = 132;
 export const CARD_WIDTH_MOBILE = 88;
+export const GALLERY_RY_MOBILE_MAX = 4;
 export const AUTOPLAY_RESUME_DELAY_MS = 350;
 export const AUTOPLAY_SPEED = 0.035;
 
 //const DEG = Math.PI / 180;
 const TWO_PI = Math.PI * 2;
 
-// ── Matematikai segédfüggvények ─────────────────────────────────────────────
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 //const wrap = (x, p) => ((((x + p / 2) % p) + p) % p) - p / 2;
@@ -58,10 +55,9 @@ export const lerpPose = (dst, a, b, t) => {
 
 export const focusScore = (p) => Math.abs(p.x) + Math.abs(p.y) - p.z;
 
-export const poseTransform = (p) =>
-	`translate3d(${p.x}px, ${p.y}px, ${p.z}px) rotateX(${p.rx}deg) rotateY(${p.ry}deg) rotateZ(${p.rz}deg) scale(${p.s})`;
+export const poseTransform = (p, tiltX = 0, tiltY = 0) =>
+	`translate3d(${p.x}px, ${p.y}px, ${p.z}px) rotateY(${-tiltY}deg) rotateX(${-tiltX}deg) rotateX(${p.rx}deg) rotateY(${p.ry}deg) rotateZ(${p.rz}deg) scale(${p.s})`;
 
-// ── Elrendezés számítása (Mount és Resize esetén) ───────────────────────────
 const buildFlatRing = (W, H, n, cardW, cardH, flatScale, portrait) => {
 	const flatCY = portrait ? H * 0.015 : H * 0.045;
 	const cw = cardW * flatScale;
@@ -135,7 +131,8 @@ export const getLayout = (W, H, n) => {
 	const galleryScale = mobile ? 0.82 : 1;
 	const maxScale = galleryScale;
 	const galleryRx = Math.max(0, W / 2 - (cardW * maxScale) / 2);
-	const galleryRy = Math.max(0, H / 2 - (cardH * maxScale) / 2);
+	const rawGalleryRy = Math.max(0, H / 2 - (cardH * maxScale) / 2);
+        const galleryRy = mobile ? Math.min(rawGalleryRy, GALLERY_RY_MOBILE_MAX) : rawGalleryRy;
 	return {
 		H,
 		W,
@@ -152,7 +149,6 @@ export const getLayout = (W, H, n) => {
 	};
 };
 
-// ── Formációk: f(i, L, browse) → Pose ──────────────────────────────────────
 /* const flatPose = (i, L, browse) => {
   const { n } = L;
   const slot = (((i + browse * 0.004) % n) + n) % n;
@@ -233,8 +229,8 @@ const galleryPose = (i, L, browse) => {
 		rz: 0,
 		s: L.galleryScale * (0.66 + front * 0.34),
 		x: Math.sin(theta) * L.galleryRx,
-		y: c * L.galleryRy,
-		z: c * clamp(L.W * 0.18, 95, 150),
+		y: L.mobile ? 0 : c * L.galleryRy,
+		z: c * (L.mobile ? clamp(L.W * 0.12, 45, 75) : clamp(L.W * 0.18, 95, 150)),
 	};
 };
 

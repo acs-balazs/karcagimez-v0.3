@@ -1,16 +1,21 @@
-import { Link } from 'react-router-dom'
-import Button from '../../../components/ui/Button/Button.jsx'
+import { NavLink } from 'react-router-dom'
+import { IconBook2, IconLogout2, IconPackages } from '@tabler/icons-react'
 
 function AdminSidebar({ onLogout }) {
   return (
-    <aside className="grid content-start self-start overflow-hidden rounded-[17px] border border-system-grey-200 bg-system-grey-100 p-[17px] shadow-sm max-[680px]:flex max-[680px]:items-center max-[680px]:gap-1 max-[680px]:overflow-x-auto max-[680px]:p-2">
-      <strong className="mb-[14px] mt-0.5 block text-caption-c1-caption uppercase tracking-[0.16em] text-system-grey-600 max-[680px]:hidden">Vezérlőpult</strong>
-      <a className="flex w-full items-center gap-[10px] rounded-lg px-[10px] py-[11px] text-body-b3-body text-system-grey-700 no-underline hover:bg-system-grey-200 hover:text-primary-400 max-[680px]:w-auto max-[680px]:whitespace-nowrap" href="#termeklista"><span aria-hidden="true">▦</span> Termékek</a>
-      <a className="flex w-full items-center gap-[10px] rounded-lg px-[10px] py-[11px] text-body-b3-body text-system-grey-700 no-underline hover:bg-system-grey-200 hover:text-primary-400 max-[680px]:w-auto max-[680px]:whitespace-nowrap" href="#termek-urlap"><span aria-hidden="true">＋</span> Új termék</a>
-      <Link className="flex w-full items-center gap-[10px] rounded-lg px-[10px] py-[11px] text-body-b3-body text-system-grey-700 no-underline hover:bg-system-grey-200 hover:text-primary-400 max-[680px]:w-auto max-[680px]:whitespace-nowrap" to="/"><span aria-hidden="true">↗</span> Webáruház</Link>
-      <Button className="min-h-9 px-[14px] text-xs" onClick={onLogout} variant="secondary">
-        Kilépés
-      </Button>
+    <aside className="admin-nav flex flex-col gap-1 self-start rounded-lg p-2 max-[820px]:flex-row max-[820px]:items-center">
+      <strong className="admin-faint mb-1 px-2 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] max-[820px]:hidden">Tartalom</strong>
+      <NavLink className="admin-nav-link flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium no-underline max-[820px]:shrink-0 max-[820px]:px-3 max-[380px]:px-2 max-[380px]:text-xs" to="/admin/products">
+        <IconPackages aria-hidden size={18} /> Termékek
+      </NavLink>
+      <NavLink className="admin-nav-link flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium no-underline max-[820px]:shrink-0 max-[820px]:px-3 max-[380px]:px-2 max-[380px]:text-xs" to="/admin/story">
+        <IconBook2 aria-hidden size={18} /> Történet
+      </NavLink>
+      <div className="mt-3 border-t border-[var(--admin-line)] pt-3 max-[820px]:ml-auto max-[820px]:mt-0 max-[820px]:border-0 max-[820px]:pt-0">
+        <button className="admin-button-quiet flex min-h-9 items-center gap-2 rounded-md px-3 text-xs font-medium max-[380px]:px-2" onClick={onLogout} type="button">
+          <IconLogout2 aria-hidden size={16} /> Kilépés
+        </button>
+      </div>
     </aside>
   )
 }

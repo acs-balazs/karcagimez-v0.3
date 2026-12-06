@@ -5,6 +5,7 @@ import {
 	create,
 	update,
 	remove,
+	reorder,
 } from "../controllers/productController.js";
 import { verifyAdmin } from "../middlewares/auth.js";
 
@@ -15,6 +16,7 @@ router.get("/:slug", getBySlug);
 
 // csak adminnal
 router.post("/", verifyAdmin, create);
+router.patch("/reorder", verifyAdmin, reorder);
 router.put("/:id", verifyAdmin, update);
 router.delete("/:id", verifyAdmin, remove);
 

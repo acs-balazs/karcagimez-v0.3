@@ -1,0 +1,14 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .km-bg { fill: #252525; }
+    .km-hex { transform: translate(5.2px, 6.6px) scale(1.2); }
+    @media (prefers-color-scheme: dark) {
+      .km-bg { fill: transparent; }
+      .km-hex { transform: translate(1.6px, 3.5px) scale(1.6); }
+    }
+  </style>
+  <rect class="km-bg" width="32" height="32" rx="7"/>
+  <g class="km-hex">
+    <path d="M12.7917 1.05022H8.92602H5.06032L3.13391 4.40445L1.2075 7.80392L3.13391 11.2034L5.06032 14.5576H8.92602H12.7917L14.7181 11.2034L16.6445 7.80392L14.7181 4.40445L12.7917 1.05022ZM16.6445 7.80392H8.92602M5.06032 14.5576L8.92602 7.80392M1.2075 7.80392H8.92602M12.7917 1.05022L8.92602 7.80392" stroke="#ffd447" stroke-width="2.1"/>
+  </g>
+</svg>

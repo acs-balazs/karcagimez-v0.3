@@ -1,0 +1,79 @@
+@custom-variant dark (&:is(.admin-theme *, .admin-root *));
+
+@theme inline {
+  --animate-skeleton: skeleton 2s -1s infinite linear;
+  --animate-toast-success-odd: toast-success-odd 0.32s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-success-even: toast-success-even 0.32s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-odd: toast-error-odd 0.28s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-even: toast-error-even 0.28s cubic-bezier(0.5, 1, 0.89, 1);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning: var(--warning);
+  --color-success-foreground: var(--success-foreground);
+  --color-success: var(--success);
+  --color-info-foreground: var(--info-foreground);
+  --color-info: var(--info);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-ring: var(--ring);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-input: var(--input);
+  --color-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-background: var(--background);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+}
+
+@keyframes skeleton { to { background-position: -200% 0; } }
+@keyframes toast-success-odd { 0% { scale: 1; } 30% { scale: 1.025; } 60% { scale: 0.99; } 100% { scale: 1; } }
+@keyframes toast-success-even { 0% { scale: 1; } 30% { scale: 1.025; } 60% { scale: 0.99; } 100% { scale: 1; } }
+@keyframes toast-error-odd { 0% { translate: 0 0; } 25% { translate: -3px 0; } 50% { translate: 3px 0; } 75% { translate: -3px 0; } 100% { translate: 0 0; } }
+@keyframes toast-error-even { 0% { translate: 0 0; } 25% { translate: -3px 0; } 50% { translate: 3px 0; } 75% { translate: -3px 0; } 100% { translate: 0 0; } }
+
+.admin-theme,
+body.admin-root {
+  color-scheme: dark;
+  --background: #17211a;
+  --foreground: #f1eee2;
+  --card: #202c23;
+  --card-foreground: #f1eee2;
+  --popover: #232f26;
+  --popover-foreground: #f1eee2;
+  --primary: #e2b45a;
+  --primary-foreground: #292316;
+  --secondary: rgb(255 255 255 / 6%);
+  --secondary-foreground: #f1eee2;
+  --muted: rgb(255 255 255 / 5%);
+  --muted-foreground: #b7c0b3;
+  --accent: rgb(255 255 255 / 7%);
+  --accent-foreground: #f1eee2;
+  --border: #405144;
+  --input: #4a5c4e;
+  --ring: #e2b45a;
+  --destructive: #d8695f;
+  --destructive-foreground: #efaa9a;
+  --info: #5aa0d8;
+  --info-foreground: #9fc9ee;
+  --success: #4fae78;
+  --success-foreground: #a9d2ac;
+  --warning: #e2b45a;
+  --warning-foreground: #f0c773;
+}
+
+@layer base {
+  .admin-theme *,
+  .admin-theme *::before,
+  .admin-theme *::after,
+  body.admin-root [data-slot] {
+    border-color: var(--border);
+  }
+}

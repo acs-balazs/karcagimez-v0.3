@@ -1,6 +1,6 @@
 import { motion, useAnimationControls } from "motion/react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Brand from "./Brand.jsx";
 
 const navItems = [
@@ -16,6 +16,17 @@ function getLinkPosition(link) {
 	};
 }
 
+function isEditableElement(el) {
+	if (!el) return false;
+	const tag = el.tagName;
+	return (
+		tag === "INPUT" ||
+		tag === "TEXTAREA" ||
+		tag === "SELECT" ||
+		el.isContentEditable
+	);
+}
+
 export function SiteNavbar() {
 	const { pathname } = useLocation();
 	const navRef = useRef(null);
@@ -23,8 +34,31 @@ export function SiteNavbar() {
 	const hasMountedRef = useRef(false);
 
 	const [hoveredLink, setHoveredLink] = useState(null);
+	const [keyboardOpen, setKeyboardOpen] = useState(false);
 
 	const currentPath = pathname.startsWith("/termek/") ? "/termekek" : pathname;
+
+	useEffect(() => {
+		const handleFocusIn = (e) => {
+			if (isEditableElement(e.target)) {
+				setKeyboardOpen(true);
+			}
+		};
+		const handleFocusOut = () => {
+			requestAnimationFrame(() => {
+				if (!isEditableElement(document.activeElement)) {
+					setKeyboardOpen(false);
+				}
+			});
+		};
+
+		document.addEventListener("focusin", handleFocusIn);
+		document.addEventListener("focusout", handleFocusOut);
+		return () => {
+			document.removeEventListener("focusin", handleFocusIn);
+			document.removeEventListener("focusout", handleFocusOut);
+		};
+	}, []);
 
 	const moveHighlight = useCallback(
 		(link) => {
@@ -106,7 +140,7 @@ export function SiteNavbar() {
 	}
 
 	return (
-		<header className="relative sticky top-0 z-50 border-b border-system-grey-200/60 bg-transparent">
+		<header className="fixed inset-x-0 top-0 z-50 border-b border-system-grey-200/60 bg-transparent">
 			<div
 				aria-hidden="true"
 				className="pointer-events-none absolute inset-0 bg-system-grey-50/75 backdrop-blur-md"
@@ -118,7 +152,7 @@ export function SiteNavbar() {
 						className="group relative flex shrink-0 items-center text-sm font-semibold text-primary-800 transition-colors hover:text-primary-600 before:pointer-events-none before:absolute before:left-0 before:top-[1.5em] before:h-[0.05em] before:w-full before:bg-current before:content-[''] before:origin-right before:scale-x-0 before:transition-transform before:duration-300 before:ease-[cubic-bezier(0.4,0,0.2,1)] hover:before:origin-left hover:before:scale-x-100 max-[680px]:text-xs"
 						to="/kapcsolat"
 					>
-						Kapcsolat
+						Kapcsolatfelvétel
 						<svg
 							aria-hidden="true"
 							className="ml-[0.3em] mt-0 size-[0.55em] translate-y-1 opacity-0 transition-all duration-300 motion-reduce:transition-none group-hover:translate-y-0 group-hover:opacity-100"
@@ -138,7 +172,11 @@ export function SiteNavbar() {
 					<nav
 						ref={navRef}
 						aria-label="Main Navbar"
-						className="relative flex items-center gap-[8px] rounded-full border border-system-grey-200 bg-system-grey-100/85 p-1 backdrop-blur-md [--mobile-link-padding:16px] max-[339px]:[--mobile-link-padding:clamp(8px,4vw,16px)] max-[359px]:gap-1 max-[680px]:fixed max-[680px]:bottom-4 max-[680px]:left-1/2 max-[680px]:z-[60] max-[680px]:w-[calc(100%-32px)] max-[680px]:max-w-[520px] max-[680px]:-translate-x-1/2 max-[680px]:justify-between max-[680px]:shadow-[0_8px_30px_rgb(0_0_0_/_25%)]"
+						className={`relative flex items-center gap-[8px] rounded-full border border-system-grey-200 bg-system-grey-100/85 p-1 backdrop-blur-md transition-[transform,opacity] duration-200 [--mobile-link-padding:16px] max-[339px]:[--mobile-link-padding:clamp(8px,4vw,16px)] max-[359px]:gap-1 max-[680px]:fixed max-[680px]:bottom-4 max-[680px]:left-1/2 max-[680px]:z-[60] max-[680px]:w-[calc(100%-32px)] max-[680px]:max-w-[520px] max-[680px]:-translate-x-1/2 max-[680px]:justify-between max-[680px]:shadow-[0_8px_30px_rgb(0_0_0_/_25%)] ${
+							keyboardOpen
+								? "max-[680px]:pointer-events-none max-[680px]:translate-y-24 max-[680px]:opacity-0"
+								: ""
+						}`}
 						onMouseLeave={handleNavLeave}
 					>
 						<motion.span

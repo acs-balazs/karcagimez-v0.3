@@ -1,11 +1,13 @@
 import {
-	IconClock,
 	IconMail,
 	IconMapPin,
 	IconPhone,
 } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
+import OrderDeliveryInfo from "../common/OrderDeliveryInfo.jsx";
 import Brand from "./Brand.jsx";
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 function FooterHeading({ children }) {
 	return (
@@ -17,13 +19,10 @@ function FooterHeading({ children }) {
 }
 
 function Footer() {
-	const currentYear = new Date().getFullYear();
-
 	return (
-		<footer className="mt-20 w-full border-t border-system-grey-200/60 bg-system-grey-100/90 text-system-grey-700 backdrop-blur-md font-sans">
+		<footer className="mt-20 w-full border-t border-system-grey-200/60 bg-system-grey-100 text-system-grey-700 font-sans">
 			<div className="mx-auto max-w-7xl px-6 pb-12 pt-16 sm:px-8 lg:px-12">
 				<div className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 md:grid-cols-7 lg:grid-cols-12">
-					{/* Brand és rövid bemutatkozás */}
 					<div className="flex flex-col gap-5 sm:col-span-2 md:col-span-3 lg:col-span-5">
 						<Brand footer />
 						<p className="m-0 max-w-[390px] text-sm leading-relaxed text-system-grey-600">
@@ -31,13 +30,9 @@ function Footer() {
 							mézek a Nagykunság szívéből. Minden üveg méz a természet és a
 							méhek tiszteletének záloga.
 						</p>
-						<div className="flex items-center gap-2 text-xs text-primary-400 font-semibold uppercase tracking-wider">
-							<IconClock size={15} />
-							<span>Hétfőtől szombatig rendelhető</span>
-						</div>
+						<OrderDeliveryInfo variant="footer" />
 					</div>
 
-					{/* Gyors navigáció */}
 					<div className="sm:col-span-1 md:col-span-2 lg:col-span-3">
 						<FooterHeading>Fedezd fel</FooterHeading>
 						<nav aria-label="Lábléc navigáció">
@@ -74,11 +69,18 @@ function Footer() {
 										Kapcsolat & Rendelés
 									</Link>
 								</li>
+								<li>
+									<Link
+										className="text-sm text-system-grey-600 transition-colors duration-200 hover:text-primary-300 no-underline"
+										to="/adatvedelmi-tajekoztato"
+									>
+										Adatvédelmi tájékoztató
+									</Link>
+								</li>
 							</ul>
 						</nav>
 					</div>
 
-					{/* Kapcsolati elérhetőségek Tabler ikonokkal */}
 					<div className="sm:col-span-1 md:col-span-2 lg:col-span-4">
 						<FooterHeading>Elérhetőség</FooterHeading>
 						<ul className="flex flex-col gap-3.5 text-sm text-system-grey-600">
@@ -97,7 +99,7 @@ function Footer() {
 									href="mailto:karcagimez@gmail.com"
 								>
 									<IconMail className="shrink-0 text-primary-400" size={18} />
-									<span className="break-all text-system-grey-700 hover:text-primary-300">
+									<span className="break-all text-system-grey-700 hover:text-primary-300 whitespace-nowrap">
 										karcagimez@gmail.com
 									</span>
 								</a>
@@ -117,24 +119,16 @@ function Footer() {
 					</div>
 				</div>
 
-				{/* Finom elválasztó sáv */}
 				<div className="my-10 h-px w-full bg-system-grey-200/60" />
 
-				{/* Alsó copyright és visszalépés */}
 				<div className="flex flex-col items-center justify-between gap-4 text-xs text-system-grey-500 sm:flex-row">
 					<p className="m-0 text-center sm:text-left">
-						Copyright © {currentYear}{" "}
+						Copyright © {CURRENT_YEAR}{" "}
 						<span className="font-medium text-system-white-100">
 							Nagy Attila Csaba Őstermelő
 						</span>
 						. Minden jog fenntartva.
 					</p>
-					<Link
-						className="transition-colors duration-200 text-system-grey-600 hover:text-primary-300 no-underline"
-						to="/"
-					>
-						Vissza a lap tetejére ↑
-					</Link>
 				</div>
 			</div>
 		</footer>

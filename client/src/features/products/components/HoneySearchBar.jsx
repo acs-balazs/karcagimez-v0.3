@@ -3,12 +3,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRef } from "react";
 import { cn } from "../../../lib/utils.js";
 
-/**
- * HoneySearchBar komponens
- *
- * Sötét üveghatású, lekerekített keresőmező sárga outline nélkül,
- * határozott, élénkebb szürke kerettel és a natív törlés gomb tiltásával.
- */
 function HoneySearchBar({
 	className,
 	inputSize = "md",
@@ -38,8 +32,7 @@ function HoneySearchBar({
 	};
 
 	return (
-		<div className={cn("relative w-full min-w-0", className)}>
-			{/* ── Bal oldali ikon: Nagyító vagy Forgó Betöltő ── */}
+		<form role="search" className={cn("relative w-full min-w-0", className)}>
 			<span
 				aria-hidden="true"
 				className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 flex items-center justify-center text-system-grey-400"
@@ -79,23 +72,21 @@ function HoneySearchBar({
 				</AnimatePresence>
 			</span>
 
-			{/* ── Teljesen lekerekített, sötét blur input ── */}
 			<motion.input
 				aria-label={placeholder}
 				autoComplete="off"
 				autoCorrect="off"
+				data-lpignore="true"
+				data-1p-ignore="true"
+				data-form-type="other"
 				className={cn(
-					"no-primary-outline flex w-full min-w-0 rounded-full bg-black/45 text-white backdrop-blur-md",
+					"no-primary-outline flex w-full min-w-0 rounded-full bg-[#191815]/85 text-white",
 					"placeholder:text-system-grey-400 selection:bg-white/20 selection:text-white",
 					"shadow-[0_4px_24px_rgba(0,0,0,0.35)]",
 					"transition-[background-color,border-color,box-shadow,opacity,transform] duration-200",
-					// Sárga primary outline teljes tiltása
 					"outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 [outline:none!important]",
-					// Határozottabb, élénkebb szürke 2px-es keret
-					"border-2 border-system-grey-400/55 hover:border-system-grey-300 hover:bg-black/55",
-					"focus:border-white focus:bg-black/60 focus:shadow-[0_0_0_3px_rgba(255,255,255,0.18),0_4px_24px_rgba(0,0,0,0.45)]",
-					"focus-visible:border-white",
-					// WebKit natív gombok rejtése
+					"border-2 border-system-grey-400/55 hover:border-system-grey-300 hover:bg-[#191815]/95",
+					"focus:bg-[#191815] focus:shadow-[0_0_0_3px_rgba(255,255,255,0.18),0_4px_24px_rgba(0,0,0,0.45)]",
 					"[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none",
 					"[&::-webkit-search-decoration]:hidden [&::-webkit-search-decoration]:appearance-none",
 					"disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-35",
@@ -109,13 +100,14 @@ function HoneySearchBar({
 				spellCheck="false"
 				style={{ outline: "none", outlineOffset: 0 }}
 				transition={{ type: "spring", stiffness: 360, damping: 30 }}
-				type="text"
+				type="search"
+				name="search"
+				id="honey-search"
 				value={value}
 				whileFocus={shouldReduceMotion ? undefined : { y: -1 }}
 				{...props}
 			/>
 
-			{/* ── Jobb oldali egyedi X törlés gomb (Szürke karika + Fehér X) ── */}
 			<AnimatePresence>
 				{value && value.length > 0 && (
 					<motion.button
@@ -132,7 +124,7 @@ function HoneySearchBar({
 					</motion.button>
 				)}
 			</AnimatePresence>
-		</div>
+		</form>
 	);
 }
 

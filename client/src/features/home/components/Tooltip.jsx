@@ -4,8 +4,8 @@ import {
 	cloneElement,
 	createContext,
 	isValidElement,
-	useContext,
 	useCallback,
+	useContext,
 	useEffect,
 	useLayoutEffect,
 	useRef,
@@ -39,6 +39,10 @@ const floatingTooltipVariants = ({ variant = "default", size = "lg" } = {}) =>
 
 const TooltipContext = createContext(null);
 
+const isMobileDevice = () =>
+	typeof window !== "undefined" &&
+	window.matchMedia("(hover: none), (max-width: 680px)").matches;
+
 export function FloatingTooltipProvider({
 	children,
 	className,
@@ -62,47 +66,73 @@ export function FloatingTooltipProvider({
 	const skewY = useTransform(velocityY, [-1000, 0, 1000], [-3, 0, 3]);
 
 	const [isActive, setIsActive] = useState(false);
-	const [content, setContent] = useState("");
-	const [description, setDescription] = useState("");
-	const [prices, setPrices] = useState([]);
-	const [contentClassName, setContentClassName] = useState("");
-	const [descriptionClassName, setDescriptionClassName] = useState("");
-	const [action, setAction] = useState(null);
-	const [mobileHint, setMobileHint] = useState("");
-	const [target, setTarget] = useState(null);
+	const [data, setData] = useState({
+		content: "",
+		description: "",
+		prices: [],
+		contentClassName: "",
+		descriptionClassName: "",
+		action: null,
+		target: null,
+	});
+
 	const tooltipRef = useRef(null);
 	const lastPointerRef = useRef({ x: 0, y: 0 });
 
-	const updatePosition = useCallback(
-		(clientX, clientY) => {
-			const tooltip = tooltipRef.current;
-			const width = tooltip?.offsetWidth || 320;
-			const height = tooltip?.offsetHeight || 180;
-			const gap = 16;
-			const margin = 12;
-			const viewportWidth = window.innerWidth;
-			const viewportHeight = window.innerHeight;
-			const preferRight = clientX + gap + width <= viewportWidth - margin;
-			const left = preferRight
-				? clientX + gap
-				: Math.max(margin, clientX - width - gap);
-			const top = Math.min(
-				Math.max(margin, clientY - 24),
-				Math.max(margin, viewportHeight - height - margin),
-			);
+	const computeTargetPosition = useCallback((targetEl) => {
+		const tooltip = tooltipRef.current;
+		const width = tooltip?.offsetWidth || 240;
+		const height = tooltip?.offsetHeight || 130;
+		const gap = 12;
+		const margin = 12;
+		const viewportWidth = window.innerWidth;
+		const viewportHeight = window.innerHeight;
+		const rect = targetEl.getBoundingClientRect();
 
-			x.set(left);
-			y.set(top);
-		},
-		[x, y],
-	);
+		const rawLeft = rect.left + rect.width / 2 - width / 2;
+		const left = Math.min(
+			Math.max(margin, rawLeft),
+			Math.max(margin, viewportWidth - width - margin),
+		);
+
+		const spaceAbove = rect.top - margin;
+		const spaceBelow = viewportHeight - rect.bottom - margin;
+		const placeBelow = spaceBelow >= height + gap || spaceBelow >= spaceAbove;
+		const rawTop = placeBelow ? rect.bottom + gap : rect.top - height - gap;
+		const top = Math.min(
+			Math.max(margin, rawTop),
+			Math.max(margin, viewportHeight - height - margin),
+		);
+
+		return { left, top };
+	}, []);
+
+	const computeCursorPosition = useCallback((clientX, clientY) => {
+		const tooltip = tooltipRef.current;
+		const width = tooltip?.offsetWidth || 320;
+		const height = tooltip?.offsetHeight || 180;
+		const gap = 16;
+		const margin = 12;
+		const viewportWidth = window.innerWidth;
+		const viewportHeight = window.innerHeight;
+
+		const preferRight = clientX + gap + width <= viewportWidth - margin;
+		const left = preferRight
+			? clientX + gap
+			: Math.max(margin, clientX - width - gap);
+		const top = Math.min(
+			Math.max(margin, clientY - 24),
+			Math.max(margin, viewportHeight - height - margin),
+		);
+
+		return { left, top };
+	}, []);
 
 	useEffect(() => {
-		if (typeof window === "undefined") return undefined;
+		if (!isActive || data.target) return undefined;
 
 		const getZoom = () => {
-			const htmlElement = document.documentElement;
-			const computedZoom = window.getComputedStyle(htmlElement).zoom;
+			const computedZoom = window.getComputedStyle(document.documentElement).zoom;
 			return computedZoom ? Number.parseFloat(computedZoom) : 1;
 		};
 
@@ -111,107 +141,119 @@ export function FloatingTooltipProvider({
 			const clientX = e.clientX / zoom;
 			const clientY = e.clientY / zoom;
 			lastPointerRef.current = { x: clientX, y: clientY };
-			if (!target) {
-				updatePosition(clientX, clientY);
-			}
+			const { left, top } = computeCursorPosition(clientX, clientY);
+			x.set(left);
+			y.set(top);
 		};
 
 		window.addEventListener("mousemove", handleMouseMove, { passive: true });
-
-		return () => {
-			window.removeEventListener("mousemove", handleMouseMove);
-		};
-	}, [target, updatePosition, x, y]);
+		return () => window.removeEventListener("mousemove", handleMouseMove);
+	}, [isActive, data.target, computeCursorPosition, x, y]);
 
 	useLayoutEffect(() => {
-		if (!isActive || !target) return;
-		const rect = target.getBoundingClientRect();
-		updatePosition(rect.right, rect.top + rect.height / 2);
-	}, [content, isActive, target, updatePosition]);
+		if (!isActive) return undefined;
+
+		const el = data.target;
+		if (el) {
+			el.setAttribute("data-tooltip-open", "true");
+			const { left, top } = computeTargetPosition(el);
+			x.set(left);
+			y.set(top);
+			smoothX.jump(left);
+			smoothY.jump(top);
+		} else {
+			const { left, top } = computeCursorPosition(
+				lastPointerRef.current.x,
+				lastPointerRef.current.y,
+			);
+			x.set(left);
+			y.set(top);
+		}
+
+		return () => {
+			el?.removeAttribute("data-tooltip-open");
+		};
+	}, [isActive, data, computeTargetPosition, computeCursorPosition, x, y, smoothX, smoothY]);
 
 	useEffect(() => {
 		if (!isActive) return undefined;
-		const reposition = () => {
-			if (target) {
-				const rect = target.getBoundingClientRect();
-				updatePosition(rect.right, rect.top + rect.height / 2);
-			} else {
-				updatePosition(lastPointerRef.current.x, lastPointerRef.current.y);
-			}
-		};
-		window.addEventListener("resize", reposition);
-		window.addEventListener("scroll", reposition, true);
-		return () => {
-			window.removeEventListener("resize", reposition);
-			window.removeEventListener("scroll", reposition, true);
-		};
-	}, [isActive, target, updatePosition]);
 
-	const handleSetContent = (
-		newContent,
-		newDescription,
-		newPrices,
-		newContentClassName,
-		newDescriptionClassName,
-		newAction,
-		newTarget,
-		newMobileHint,
-	) => {
-		setContent(newContent);
-		setDescription(newDescription || "");
-		setPrices(newPrices || []);
-		setContentClassName(newContentClassName || "");
-		setDescriptionClassName(newDescriptionClassName || "");
-		setAction(() => newAction || null);
-		setTarget(newTarget || null);
-		setMobileHint(newMobileHint || "");
-	};
+		const close = () => setIsActive(false);
+		const handleOutsidePointer = (event) => {
+			if (
+				data.target?.contains(event.target) ||
+				tooltipRef.current?.contains(event.target)
+			) {
+				return;
+			}
+			setIsActive(false);
+		};
+
+		window.addEventListener("resize", close);
+		window.addEventListener("scroll", close, true);
+		window.addEventListener("pointerdown", handleOutsidePointer, true);
+
+		return () => {
+			window.removeEventListener("resize", close);
+			window.removeEventListener("scroll", close, true);
+			window.removeEventListener("pointerdown", handleOutsidePointer, true);
+		};
+	}, [isActive, data.target]);
+
+	const openTooltip = useCallback(
+		(nextData, pointerCoords = null) => {
+			if (nextData.target) {
+				const { left, top } = computeTargetPosition(nextData.target);
+				x.set(left);
+				y.set(top);
+				smoothX.jump(left);
+				smoothY.jump(top);
+			} else if (pointerCoords) {
+				lastPointerRef.current = pointerCoords;
+				const { left, top } = computeCursorPosition(pointerCoords.x, pointerCoords.y);
+				x.set(left);
+				y.set(top);
+				if (!isActive) {
+					smoothX.jump(left);
+					smoothY.jump(top);
+				}
+			}
+
+			setData(nextData);
+			setIsActive(true);
+		},
+		[computeCursorPosition, computeTargetPosition, isActive, smoothX, smoothY, x, y],
+	);
+
+	const isMobileTarget = Boolean(data.target);
 
 	return (
-		<TooltipContext.Provider
-			value={{ setContent: handleSetContent, setIsActive }}
-		>
+		<TooltipContext.Provider value={{ openTooltip, setIsActive }}>
 			{children}
 			{typeof document !== "undefined" &&
 				createPortal(
 					<AnimatePresence>
-						{isActive && content && (
+						{isActive && data.content && (
 							<motion.div
 								ref={tooltipRef}
 								className="pointer-events-none fixed z-50 max-w-[320px] max-[680px]:pointer-events-auto"
 								style={{
-									top: smoothY,
-									left: smoothX,
+									top: isMobileTarget ? y : smoothY,
+									left: isMobileTarget ? x : smoothX,
 								}}
-								initial={{
-									opacity: 0,
-									scale: 0.8,
-								}}
-								animate={{
-									opacity: 1,
-									scale: 1,
-								}}
-								exit={{
-									opacity: 0,
-									scale: 0.8,
-								}}
-								transition={{
-									duration: 0.15,
-									ease: "easeOut",
-								}}
+								initial={{ opacity: 0, scale: 0.8 }}
+								animate={{ opacity: 1, scale: 1 }}
+								exit={{ opacity: 0, scale: 0.8 }}
+								transition={{ duration: 0.15, ease: "easeOut" }}
 							>
 								<motion.div
-									layout
+									layout={!isMobileTarget}
 									className={cn(
-										floatingTooltipVariants({ variant, size }),
-										className,
-									)}
-									style={{
-										scaleX,
-										scaleY,
-										skewX,
-										skewY,
-									}}
+											floatingTooltipVariants({ variant, size }),
+											"relative overflow-hidden",
+											className,
+										)}
+										style={isMobileTarget ? undefined : { scaleX, scaleY, skewX, skewY }}
 									transition={{
 										layout: {
 											type: "spring",
@@ -221,57 +263,50 @@ export function FloatingTooltipProvider({
 									}}
 								>
 									<motion.div
-										key={content}
+										key={data.content}
 										initial={{ opacity: 0 }}
 										animate={{ opacity: 1 }}
 										transition={{ duration: 0.15 }}
 										className="flex flex-col gap-3"
 									>
-										<span
-											className={cn(
-												"whitespace-nowrap font-semibold",
-												contentClassName,
-											)}
-										>
-											{content}
-										</span>
+										<span className={cn("whitespace-nowrap font-semibold", data.contentClassName)}>{data.content}</span>
 
-										<div className="flex items-start gap-5">
-											{prices.map((price) => (
-												<div
-													key={price.label}
-													className="flex min-w-0 flex-col gap-0.5"
-												>
-													<strong className="whitespace-nowrap text-xl font-bold leading-none">
-														{price.value}
-													</strong>
-													<span className="text-xs font-normal opacity-75">
-														{price.label}
-													</span>
-												</div>
-											))}
-										</div>
+										{data.prices?.length > 0 && (
+											<div className="flex items-start gap-5">
+												{data.prices.map((price) => (
+													<div
+														key={price.label}
+														className="flex min-w-0 flex-col gap-0.5"
+													>
+														<strong className="whitespace-nowrap text-xl font-bold leading-none">
+															{price.value}
+														</strong>
+														<span className="text-xs font-normal opacity-75">
+															{price.label}
+														</span>
+													</div>
+												))}
+											</div>
+										)}
 
-										{description && (
+										{data.description && (
 											<span
 												className={cn(
-													"max-w-[28ch] whitespace-normal text-sm leading-snug font-normal opacity-70",
-													descriptionClassName,
+													"max-w-[28ch] whitespace-normal text-sm leading-snug font-normal opacity-70 max-[680px]:hidden",
+													data.descriptionClassName,
 												)}
 											>
-												{description}
+												{data.description}
 											</span>
 										)}
-										{mobileHint && (
-											<span className="text-xs font-semibold text-primary-300 md:hidden">
-												{mobileHint}
-											</span>
-										)}
-										{action && (
+
+										<span className="text-xs font-semibold text-primary-300 max-[680px]:hidden">Kattints a részletekért</span>
+
+										{data.action && (
 											<button
-												className="mt-1 inline-flex items-center justify-center self-start rounded-full border border-primary-400/60 bg-primary-500 px-4 py-2 text-sm font-semibold text-system-grey-50 transition-colors hover:bg-primary-400"
+												className="mt-1 inline-flex items-center justify-center self-start rounded-full border border-primary-400/60 bg-primary-500 px-4 py-2 text-sm font-semibold text-system-grey-50 transition-colors hover:bg-primary-400 md:hidden"
 												type="button"
-												onClick={action}
+												onClick={data.action}
 											>
 												Megnézem a mézet <span aria-hidden="true">→</span>
 											</button>
@@ -295,7 +330,6 @@ export function FloatingTooltipTrigger({
 	contentClassName,
 	descriptionClassName,
 	onActivate,
-	mobileHint = "Koppints a részletekért",
 }) {
 	const context = useContext(TooltipContext);
 
@@ -305,69 +339,7 @@ export function FloatingTooltipTrigger({
 		);
 	}
 
-	const { setContent, setIsActive } = context;
-	const [mobileActivated, setMobileActivated] = useState(false);
-	const [pointerDown, setPointerDown] = useState(false);
-
-	const showContent = (targetElement = null) => {
-		setContent(
-			content,
-			description,
-			prices,
-			contentClassName,
-			descriptionClassName,
-			onActivate,
-			targetElement,
-			mobileHint,
-		);
-		setIsActive(true);
-	};
-
-	const handleTriggerClick = (event) => {
-		children.props.onClick?.(event);
-		if (event.defaultPrevented || !onActivate) return;
-
-		const isMobile =
-			window.matchMedia("(hover: none), (max-width: 680px)").matches;
-		const isKeyboardActivation = event.detail === 0;
-		if (!isKeyboardActivation && !pointerDown) return;
-		if (isMobile) {
-			if (mobileActivated) {
-				onActivate();
-				return;
-			}
-			setMobileActivated(true);
-			showContent(event.currentTarget);
-			return;
-		}
-
-		onActivate();
-	};
-
-	const handleTriggerPointerDown = (event) => {
-		children.props.onPointerDown?.(event);
-		if (event.defaultPrevented) return;
-		setPointerDown(true);
-	};
-
-	const handleTriggerPointerUp = (event) => {
-		children.props.onPointerUp?.(event);
-		window.setTimeout(() => {
-			setPointerDown(false);
-		}, 0);
-	};
-
-	const handleTriggerPointerCancel = (event) => {
-		children.props.onPointerCancel?.(event);
-		setPointerDown(false);
-	};
-
-	const handleMouseLeave = () => {
-		const isMobile =
-			window.matchMedia("(hover: none), (max-width: 680px)").matches;
-		if (isMobile) return;
-		setIsActive(false);
-	};
+	const { openTooltip, setIsActive } = context;
 
 	if (!isValidElement(children)) {
 		throw new Error("FloatingTooltipTrigger requires a single React element");
@@ -376,16 +348,44 @@ export function FloatingTooltipTrigger({
 	return cloneElement(children, {
 		onMouseEnter: (event) => {
 			children.props.onMouseEnter?.(event);
-			showContent();
+			if (isMobileDevice()) return;
+			openTooltip(
+				{
+					content,
+					description: description || "",
+					prices: prices || [],
+					contentClassName: contentClassName || "",
+					descriptionClassName: descriptionClassName || "",
+					action: onActivate || null,
+					target: null,
+				},
+				{ x: event.clientX, y: event.clientY },
+			);
 		},
 		onMouseLeave: (event) => {
 			children.props.onMouseLeave?.(event);
-			handleMouseLeave();
+			if (isMobileDevice()) return;
+			setIsActive(false);
 		},
-		onPointerDown: handleTriggerPointerDown,
-		onPointerUp: handleTriggerPointerUp,
-		onPointerCancel: handleTriggerPointerCancel,
-		onClick: handleTriggerClick,
+		onClick: (event) => {
+			children.props.onClick?.(event);
+			if (event.defaultPrevented || !onActivate) return;
+
+			if (isMobileDevice()) {
+				openTooltip({
+					content,
+					description: description || "",
+					prices: prices || [],
+					contentClassName: contentClassName || "",
+					descriptionClassName: descriptionClassName || "",
+					action: onActivate,
+					target: event.currentTarget,
+				});
+				return;
+			}
+
+			onActivate();
+		},
 	});
 }
 

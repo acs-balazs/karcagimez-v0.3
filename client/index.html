@@ -1,20 +1,214 @@
 <!doctype html>
 <html lang="hu">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fbfaf6" />
-    <meta name="description" content="Karcagi mézek és méhészeti termékek." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Playball&display=swap"
-      rel="stylesheet"
-    />
-    <title>Karcagi Méz — Termelői mézek</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+	<head>
+		<meta charset="UTF-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0, interactive-widget=overlays-content"
+		/>
+		<meta name="theme-color" content="#fbfaf6" />
+		<meta
+			name="description"
+			content="Fedezd fel a Karcagi Méz termelői fajtamézeit és méhészeti történetét."
+		/>
+		<meta property="og:type" content="website" />
+		<meta property="og:locale" content="hu_HU" />
+		<meta property="og:site_name" content="Karcagi Méz" />
+		<meta
+			property="og:title"
+			content="Karcagi Méz — Termelői fajtamézek Karcagon"
+		/>
+		<meta
+			property="og:description"
+			content="Fedezd fel a Karcagi Méz termelői fajtamézeit és méhészeti történetét."
+		/>
+		<meta property="og:url" content="https://karcagimez.hu/" />
+		<meta
+			property="og:image"
+			content="https://karcagimez.hu/fedelezett-keret.webp"
+		/>
+		<meta
+			property="og:image:alt"
+			content="Karcagi Méz — termelői mézek"
+		/>
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+		<link rel="icon" type="image/svg+xml" href="/favicon-light.svg?v=2" media="(prefers-color-scheme: light)" />
+		<link rel="icon" type="image/svg+xml" href="/favicon-dark.svg?v=2" media="(prefers-color-scheme: dark)" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+			rel="stylesheet"
+		/>
+		<title>Karcagi Méz — Termelői fajtamézek Karcagon</title>
+		<style>
+			#km-initial-loader {
+				position: fixed;
+				inset: 0;
+				z-index: 99999;
+				display: grid;
+				place-items: center;
+				background-color: #2d2d2d;
+				overflow: hidden;
+				transform: translate3d(0, 0, 0);
+				transition: transform 620ms cubic-bezier(0.76, 0, 0.24, 1);
+				will-change: transform;
+			}
+			#km-initial-loader.km-loader--exit {
+				transform: translate3d(0, 100%, 0);
+				pointer-events: none;
+			}
+			#km-initial-loader-video {
+				width: auto;
+				max-width: 92vw;
+				max-height: 90vh;
+				height: auto;
+				object-fit: contain;
+				opacity: 1;
+				transition: opacity 360ms ease-out;
+				will-change: opacity;
+				pointer-events: none;
+			}
+			@media (max-width: 767px) {
+				#km-initial-loader-video {
+					position: absolute;
+					top: 50%;
+					left: 50%;
+					transform: translate(-50%, -50%);
+					width: 195vw;
+					max-width: none;
+					max-height: none;
+				}
+			}
+			#km-initial-loader-video.km-loader-video--fade {
+				opacity: 0;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="km-initial-loader" aria-hidden="true">
+			<video
+				id="km-initial-loader-video"
+				src="/loader.webm"
+				muted
+				playsinline
+				autoplay
+				preload="auto"
+				fetchpriority="high"
+			></video>
+		</div>
+		<script>
+			(function () {
+				var STORAGE_KEY = "km-loader-shown";
+				var loader = document.getElementById("km-initial-loader");
+				var video = document.getElementById("km-initial-loader-video");
+				if (!loader || !video) return;
+
+				var isAdminRoute = window.location.pathname.indexOf("/admin") === 0;
+				var alreadyShown = false;
+				try {
+					alreadyShown = window.sessionStorage.getItem(STORAGE_KEY) === "1";
+				} catch (e) {}
+
+				if (isAdminRoute || alreadyShown) {
+                                        loader.remove();
+                                        window.__kmWaitForLoaderStart = function () {
+                                                return Promise.resolve();
+                                        };
+                                        return;
+                                }
+
+                                var loaderStartedResolve;
+                                var loaderStartedResolved = false;
+                                var loaderStartedPromise = new Promise(function (resolve) {
+                                        loaderStartedResolve = resolve;
+                                });
+                                function markLoaderStarted() {
+                                        if (loaderStartedResolved) return;
+                                        loaderStartedResolved = true;
+                                        window.setTimeout(loaderStartedResolve, 450);
+                                }
+                                window.__kmWaitForLoaderStart = function () {
+                                        return loaderStartedPromise;
+                                };
+                                video.addEventListener("playing", markLoaderStarted, { once: true });
+                                window.setTimeout(markLoaderStarted, 1500);
+
+				document.documentElement.style.overflow = "hidden";
+
+				var windowLoaded = document.readyState === "complete";
+				var appReady = false;
+				var finishing = false;
+				var completedCycles = 0;
+
+				function isEverythingReady() {
+					return windowLoaded && appReady;
+				}
+
+				function finishLoader() {
+                                        markLoaderStarted();
+					if (finishing) return;
+					finishing = true;
+					try {
+						window.sessionStorage.setItem(STORAGE_KEY, "1");
+					} catch (e) {}
+
+					try {
+						video.pause();
+					} catch (e) {}
+
+					video.classList.add("km-loader-video--fade");
+
+					window.setTimeout(function () {
+						loader.classList.add("km-loader--exit");
+						document.documentElement.style.overflow = "";
+						window.setTimeout(function () {
+							loader.remove();
+						}, 660);
+					}, 260);
+				}
+
+				window.addEventListener("load", function () {
+					windowLoaded = true;
+				});
+
+				window.__kmMarkAppReady = function () {
+					appReady = true;
+				};
+
+				video.addEventListener("ended", function () {
+					completedCycles += 1;
+					if (completedCycles >= 1 && isEverythingReady()) {
+						finishLoader();
+					} else {
+						video.currentTime = 0;
+						var p = video.play();
+						if (p && typeof p.catch === "function") {
+							p.catch(function () {
+								finishLoader();
+							});
+						}
+					}
+				});
+
+				video.addEventListener("error", function () {
+					finishLoader();
+				});
+
+				var playPromise = video.play();
+				if (playPromise && typeof playPromise.catch === "function") {
+					playPromise.catch(function () {
+						finishLoader();
+					});
+				}
+
+				window.setTimeout(function () {
+					finishLoader();
+				}, 14000);
+			})();
+		</script>
+		<div id="root"></div>
+		<script type="module" src="/src/main.jsx"></script>
+	</body>
 </html>
